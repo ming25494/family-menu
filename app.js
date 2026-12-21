@@ -9,7 +9,12 @@ const defaultUsers=[{id:'u1',name:'我'},{id:'u2',name:'另一半'}];
 const codeKey='familyMenuAccessCode',cloudKey='familyMenuCloud';
 const codeDialog=$('#codeDialog'),cloudDialog=$('#cloudDialog');
 const getCloud=()=>{try{return JSON.parse(localStorage.getItem(cloudKey)||'null')}catch{return null}};
-let cloud=getCloud(),cloudCache=null;
+let cloud=getCloud(),cloudCache=null,backendUrl='';
+async function discoverBackend(){
+ if(!location.hostname.endsWith('github.io'))return;
+ try{const r=await fetch('backend.json?t='+Date.now());const j=await r.json();if(j&&j.url&&/^https:\/\//.test(j.url))backendUrl=j.url.replace(/\/$/,'')}catch(e){}
+}
+function imgUrl(src){return backendUrl&&typeof src==='string'&&src.startsWith('/data/')?backendUrl+src:src}
 function cloudUrl(){return 'https://api.github.com/repos/'+encodeURIComponent(cloud.owner)+'/'+encodeURIComponent(cloud.repo)+'/contents/state.json'}
 async function cloudRead(){
  if(cloudCache&&Date.now()-cloudCache.t<1500)return cloudCache.data;
@@ -40,7 +45,7 @@ async function req(url,data){
   }
  }
  const headers={'Content-Type':'application/json'};const code=localStorage.getItem(codeKey)||'';if(code)headers['X-Access-Code']=code;
- const r=await fetch(url,data?{method:'POST',headers,body:JSON.stringify(data)}:{headers});
+ const r=await fetch(backendUrl&&url.startsWith('/api/')?backendUrl+url:url,data?{method:'POST',headers,body:JSON.stringify(data)}:{headers});
  const x=await r.json().catch(()=>({}));
  if(!r.ok){const e=Error(x.error||'请求失败');e.status=r.status;if(r.status===401&&!codeDialog.open)codeDialog.showModal();throw e}
  return x;
@@ -125,7 +130,7 @@ function submitReview(id,input){
 }
 function renderDishes(){
  const q=$('#search').value.toLowerCase(),ds=dishes.filter(d=>(d.name||'').toLowerCase().includes(q)&&(dishFilter==='voted'?peopleNames(d.votes).length>0:dishFilter==='pending'?pending.some(p=>p.dishId===d.id):true));$('#dishCount').textContent=dishes.length?'· '+dishes.length+' 道':'';
- $('#dishes').innerHTML=ds.length?ds.map(d=>{const names=peopleNames(d.votes);return '<article class="dish-card"><div class="dish-photo">'+(d.image?'<img src="'+esc(d.image)+'" alt="'+esc(d.name)+'">':'<button type="button" class="photo-empty" data-photo-e="'+esc(d.id)+'">上传菜品图</button>')+'</div><div class="dish-body"><div class="dish-top"><h3>'+esc(d.name)+'</h3><span><button class="icon-button" data-e="'+esc(d.id)+'">✎</button><button class="icon-button" data-d="'+esc(d.id)+'">×</button></span></div><p class="dish-note">'+esc(d.note||'家常味道')+'</p><div class="ingredients">🥬 '+esc((d.ingredients||[]).join('、')||'暂无食材')+'</div><div class="voter-label">已点：'+esc(names.join('、')||'还没人点')+'</div><div class="vote-row">'+users.map(u=>'<button class="vote '+(names.includes(u.name)?'selected':'')+'" data-p="'+esc(d.id)+'" data-person="'+esc(u.id)+'">'+esc(u.name)+' '+(names.includes(u.name)?'♥':'♡')+'</button>').join('')+'<button class="vote add-meal" data-add="'+esc(d.id)+'">加入待安排</button></div>'+renderReviews(d)+'</div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1">🍽️ '+(dishes.length?'没有找到菜品':'添加一道你们爱吃的菜吧')+'</div>';
+ $('#dishes').innerHTML=ds.length?ds.map(d=>{const names=peopleNames(d.votes);return '<article class="dish-card"><div class="dish-photo">'+(d.image?'<img src="'+esc(imgUrl(d.image))+'" alt="'+esc(d.name)+'">':'<button type="button" class="photo-empty" data-photo-e="'+esc(d.id)+'">上传菜品图</button>')+'</div><div class="dish-body"><div class="dish-top"><h3>'+esc(d.name)+'</h3><span><button class="icon-button" data-e="'+esc(d.id)+'">✎</button><button class="icon-button" data-d="'+esc(d.id)+'">×</button></span></div><p class="dish-note">'+esc(d.note||'家常味道')+'</p><div class="ingredients">🥬 '+esc((d.ingredients||[]).join('、')||'暂无食材')+'</div><div class="voter-label">已点：'+esc(names.join('、')||'还没人点')+'</div><div class="vote-row">'+users.map(u=>'<button class="vote '+(names.includes(u.name)?'selected':'')+'" data-p="'+esc(d.id)+'" data-person="'+esc(u.id)+'">'+esc(u.name)+' '+(names.includes(u.name)?'♥':'♡')+'</button>').join('')+'<button class="vote add-meal" data-add="'+esc(d.id)+'">加入待安排</button></div>'+renderReviews(d)+'</div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1">🍽️ '+(dishes.length?'没有找到菜品':'添加一道你们爱吃的菜吧')+'</div>';
  $('#dishes').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(get(b.dataset.e)));$('#dishes').querySelectorAll('[data-photo-e]').forEach(b=>b.onclick=()=>edit(get(b.dataset.photoE)));$('#dishes').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('确定删除这道菜？'))persist('菜品已删除',()=>{dishes=dishes.filter(x=>x.id!==b.dataset.d);pending=pending.filter(x=>x.dishId!==b.dataset.d)})});
  $('#dishes').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>toggleVote(b.dataset.p,b.dataset.person));$('#dishes').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addPending(b.dataset.add));
 }
@@ -135,7 +140,7 @@ function renderShopping(){
  box.innerHTML=keys.length?'<div class="shopping-list">'+keys.map(k=>'<label class="shopping-item '+(checked.includes(k)?'checked':'')+'"><input type="checkbox" data-i="'+esc(k)+'" '+(checked.includes(k)?'checked':'')+'><span>'+esc(k)+'</span><small>'+esc([...map[k]].join('、'))+'</small></label>').join('')+'</div>':'<div class="empty">今天还没有已排入日历的餐次</div>';
  box.querySelectorAll('[data-i]').forEach(b=>b.onchange=()=>{const val=b.dataset.i,on=b.checked;persist('购买状态已保存',()=>{checked=on?[...new Set(checked.concat(val))]:checked.filter(x=>x!==val)})});
 }
-function renderFeatured(){const box=$('#featured');if(!box)return;const picks=dishes.slice(0,3);box.innerHTML='<div class="featured-title"><strong>大家常点</strong><span>点卡片去看菜品</span></div><div class="featured-cards">'+(picks.length?picks.map(d=>'<button class="featured-card" data-feature="'+esc(d.id)+'"><span class="featured-photo">'+(d.image?'<img src="'+esc(d.image)+'" alt="">':'🍽️')+'</span><strong>'+esc(d.name)+'</strong><small>'+esc(peopleNames(d.votes).length?'家人想吃':'家庭菜单')+'</small></button>').join(''):'<button class="featured-empty" id="featureAdd">＋ 添加第一道家常菜</button>')+'</div>';box.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>document.querySelector('[data-e="'+CSS.escape(b.dataset.feature)+'"]')?.closest('.dish-card')?.scrollIntoView({behavior:'smooth',block:'center'}));$('#featureAdd')?.addEventListener('click',()=>edit(null))}
+function renderFeatured(){const box=$('#featured');if(!box)return;const picks=dishes.slice(0,3);box.innerHTML='<div class="featured-title"><strong>大家常点</strong><span>点卡片去看菜品</span></div><div class="featured-cards">'+(picks.length?picks.map(d=>'<button class="featured-card" data-feature="'+esc(d.id)+'"><span class="featured-photo">'+(d.image?'<img src="'+esc(imgUrl(d.image))+'" alt="">':'🍽️')+'</span><strong>'+esc(d.name)+'</strong><small>'+esc(peopleNames(d.votes).length?'家人想吃':'家庭菜单')+'</small></button>').join(''):'<button class="featured-empty" id="featureAdd">＋ 添加第一道家常菜</button>')+'</div>';box.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>document.querySelector('[data-e="'+CSS.escape(b.dataset.feature)+'"]')?.closest('.dish-card')?.scrollIntoView({behavior:'smooth',block:'center'}));$('#featureAdd')?.addEventListener('click',()=>edit(null))}
 function render(){renderUserControls();renderPending();renderCalendar();renderDishes();renderFeatured();renderShopping();$('#pendingCount').textContent=pending.length;const now=new Date();$('#syncFooter').textContent='家庭成员共享同一份菜单 · 已同步 · '+now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})}
 const dd=$('#dishDialog'),pd=$('#planDialog'),vd=$('#voteDialog'),td=$('#timeDialog'),ud=$('#userDialog');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#dishes').addEventListener('click',e=>{
@@ -165,7 +170,7 @@ function openCloud(){const c=getCloud();$('#cloudOwner').value=c?.owner||'ming25
 $('#cloudSetup').onclick=openCloud;
 $('#cloudForm').onsubmit=async e=>{e.preventDefault();cloud={owner:$('#cloudOwner').value.trim(),repo:$('#cloudRepo').value.trim(),token:$('#cloudToken').value.trim()};localStorage.setItem(cloudKey,JSON.stringify(cloud));cloudCache=null;cloudDialog.close();try{await loadAll(false);notice('已连接 GitHub 云端')}catch(x){notice(x.message)}};
 $('#cloudDisconnect').onclick=()=>{cloud=null;localStorage.removeItem(cloudKey);cloudCache=null;cloudDialog.close();notice('已断开云端，改用本机服务')};
-const init=()=>{const d=new Date();date=today();calYear=d.getFullYear();calMonth=d.getMonth();if(location.hostname.endsWith('github.io')&&!cloud)openCloud();const tryLoad=n=>loadAll(false).catch(e=>{if(n>0)setTimeout(()=>tryLoad(n-1),1200);else notice(e.message)});tryLoad(2)};init();
+const init=async()=>{const d=new Date();date=today();calYear=d.getFullYear();calMonth=d.getMonth();await discoverBackend();const tryLoad=n=>loadAll(false).catch(e=>{if(n>0)setTimeout(()=>tryLoad(n-1),1200);else notice(e.message)});tryLoad(2)};init();
 setInterval(async()=>{if(codeDialog.open||cloudDialog.open||document.querySelector('dialog[open]'))return;if(document.activeElement&&document.activeElement.matches('[data-rinput],#search'))return;try{const r=await req('/api/rev');if(String(r.rev)!==String(baseRev))await loadAll(false)}catch(e){}},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){req('/api/rev').then(r=>{if(String(r.rev)!==String(baseRev))loadAll(false)}).catch(()=>{})}});
 })();

@@ -36,6 +36,9 @@ def main():
     assert 'renderReviews' in js and 'data-radd' in js and 'data-rinput' in js and 'data-rdel' in js and 'REVIEW_COLORS' in js and 'submitReview' in js and 'reviews:old?.reviews||[]' in js
     assert 'cloudDialog' in html and 'cloudSetup' in html and 'cloudOwner' in html and 'cloudRepo' in html and 'cloudToken' in html and 'cloudDisconnect' in html
     assert 'cloudRead' in js and 'cloudWrite' in js and 'api.github.com/repos' in js and 'String(r.rev)!==String(baseRev)' in js and 'github.io' in js
+    assert 'discoverBackend' in js and 'backend.json' in js and 'imgUrl' in js and 'backendUrl' in js
+    server_src=(ROOT/'server.py').read_text(encoding='utf-8')
+    assert 'do_OPTIONS' in server_src and 'Access-Control-Allow-Origin' in server_src
     css=(ROOT/'style.css').read_text(encoding='utf-8')
     assert 'grid-template-columns:repeat(2,minmax(0,1fr))' in css and '@media(max-width:760px)' in css and '--orange:#ef6b35' in css and '.sticky-plan' in css
     assert '.dish-card{display:flex' in css and '.menu-sidebar .category-nav{display:flex;flex-direction:column' in css and 'grid-template-columns:92px minmax(0,1fr)' in css and '.featured-cards' in css and '.dish-grid{grid-template-columns:1fr;gap:0}' in css
@@ -53,6 +56,11 @@ def main():
             try: get(f'http://127.0.0.1:{port}/');break
             except OSError: time.sleep(.1)
         s,b=get(f'http://127.0.0.1:{port}/'); assert s==200 and b'<title>' in b;out.append('GET /: PASS')
+        cors_req=urllib.request.Request(f'http://127.0.0.1:{port}/api/rev',headers={'Origin':'https://ming25494.github.io'})
+        with urllib.request.urlopen(cors_req) as resp: assert resp.headers.get('Access-Control-Allow-Origin')=='*'
+        opt_req=urllib.request.Request(f'http://127.0.0.1:{port}/api/save',method='OPTIONS')
+        with urllib.request.urlopen(opt_req) as resp: assert resp.status==204 and resp.headers.get('Access-Control-Allow-Origin')=='*'
+        out.append('CORS headers and OPTIONS preflight for GitHub Pages cross-origin sync: PASS')
         s,x=get(f'http://127.0.0.1:{port}/api/state'); assert s==200 and json.loads(x)=={'dishes':[],'plans':[],'pending':[],'rev':0};out.append('GET /api/state empty with pending queue and rev: PASS')
         _,raw_settings=get(f'http://127.0.0.1:{port}/api/settings');default_settings=json.loads(raw_settings);defaults=default_settings['mealTimes'];assert defaults=={'lunch':{'start':'11:00','end':'14:00'},'dinner':{'start':'17:00','end':'21:00'}} and default_settings['users']==[{'id':'u1','name':'我'},{'id':'u2','name':'另一半'}];out.append('default meal time definitions and named family users: PASS')
         s,x=post(f'http://127.0.0.1:{port}/api/settings',{'checked':['旧勾选'],'mealTimes':defaults});assert s==200 and x['rev']==1

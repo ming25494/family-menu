@@ -46,9 +46,7 @@ def main():
                 url = m.group(0)
                 try: publish(url)
                 except Exception as e: print("发布失败：" + str(e), flush=True)
-            if "Registered tunnel connection" in line and url: break
-        try: proc.wait(timeout=5)
-        except subprocess.TimeoutExpired: proc.kill()
+        proc.wait()
         print("隧道断开，3 秒后重连", flush=True)
         time.sleep(3)
 

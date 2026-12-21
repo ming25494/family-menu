@@ -13,7 +13,7 @@ let cloud=getCloud(),cloudCache=null;
 function cloudUrl(){return 'https://api.github.com/repos/'+encodeURIComponent(cloud.owner)+'/'+encodeURIComponent(cloud.repo)+'/contents/state.json'}
 async function cloudRead(){
  if(cloudCache&&Date.now()-cloudCache.t<1500)return cloudCache.data;
- const r=await fetch(cloudUrl(),{headers:{Authorization:'Bearer '+cloud.token,Accept:'application/vnd.github+json','Cache-Control':'no-cache'}});
+ const r=await fetch(cloudUrl()+'?t='+Date.now(),{headers:{Authorization:'Bearer '+cloud.token,Accept:'application/vnd.github+json'}});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){const e=Error(r.status===404?'数据仓库中没有 state.json':(j.message||'云端读取失败'));e.status=r.status;throw e}
  const raw=new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0)));

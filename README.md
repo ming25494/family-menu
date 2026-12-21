@@ -10,7 +10,27 @@
 4. 自动检测失败时用 `python3 server.py --host <本机IPv4>` 指定；macOS 防火墙需允许入站连接。
 5. 按 Control-C 停止，再次启动数据仍在 `data/`。
 
-## 公网多人同时在线
+## GitHub Pages 公网长期部署（推荐，免服务器）
+
+公开仓库：`https://github.com/ming25494/family-menu`，页面地址：`https://ming25494.github.io/family-menu/`（已开启 Pages，从 `main` 分支自动发布，推送即更新）。
+私有数据仓库：`https://github.com/ming25494/family-menu-data`（存放 `state.json`，含菜品、日历、点评、成员与图片）。
+
+每位家庭成员首次打开页面时，点击底部「☁ 云端连接」，填一次：
+
+- GitHub 用户名：`ming25494`
+- 私有数据仓库：`family-menu-data`
+- Personal Access Token：在 https://github.com/settings/personal-access-tokens/new 创建 fine-grained token，Repository access 只选 `family-menu-data`，Permissions → Contents 选 Read and write；复制 `github_pat_...` 填入。
+
+Token 只保存在各自浏览器的 localStorage，不写入公开仓库。之后运行时：
+
+- 读取 `GET /repos/{owner}/{repo}/contents/state.json`，其 `sha` 作为版本号；
+- 保存 `PUT .../contents/state.json` 带 `sha`，冲突时 GitHub 返回 409，页面自动拉取最新数据重放本次修改；
+- 菜品图片以内联 data URL 随 `state.json` 保存，私有仓库外部不可见；
+- 每 3 秒检查 `sha` 变化并同步，多人同时在线编辑自动合并。
+
+本机 Python 服务（`server.py`）仍保持原样运行；页面检测到本机 `/api/*` 时用本机服务，配置了云端连接后自动走 GitHub API。
+
+## 公网多人同时在线（自托管）
 
 服务端用 `rev` 版本号做冲突检测（`/api/save`、`/api/rev`，旧版本写入返回 409），客户端每 3 秒检查版本并自动同步他人改动，冲突时拉取最新数据重放本次操作，多人同时点菜不会互相覆盖。
 

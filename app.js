@@ -165,7 +165,7 @@ function openCloud(){const c=getCloud();$('#cloudOwner').value=c?.owner||'ming25
 $('#cloudSetup').onclick=openCloud;
 $('#cloudForm').onsubmit=async e=>{e.preventDefault();cloud={owner:$('#cloudOwner').value.trim(),repo:$('#cloudRepo').value.trim(),token:$('#cloudToken').value.trim()};localStorage.setItem(cloudKey,JSON.stringify(cloud));cloudCache=null;cloudDialog.close();try{await loadAll(false);notice('已连接 GitHub 云端')}catch(x){notice(x.message)}};
 $('#cloudDisconnect').onclick=()=>{cloud=null;localStorage.removeItem(cloudKey);cloudCache=null;cloudDialog.close();notice('已断开云端，改用本机服务')};
-const init=()=>{const d=new Date();date=today();calYear=d.getFullYear();calMonth=d.getMonth();if(location.hostname.endsWith('github.io')&&!cloud)openCloud();loadAll(false).catch(e=>notice(e.message))};init();
+const init=()=>{const d=new Date();date=today();calYear=d.getFullYear();calMonth=d.getMonth();if(location.hostname.endsWith('github.io')&&!cloud)openCloud();const tryLoad=n=>loadAll(false).catch(e=>{if(n>0)setTimeout(()=>tryLoad(n-1),1200);else notice(e.message)});tryLoad(2)};init();
 setInterval(async()=>{if(codeDialog.open||cloudDialog.open||document.querySelector('dialog[open]'))return;if(document.activeElement&&document.activeElement.matches('[data-rinput],#search'))return;try{const r=await req('/api/rev');if(String(r.rev)!==String(baseRev))await loadAll(false)}catch(e){}},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){req('/api/rev').then(r=>{if(String(r.rev)!==String(baseRev))loadAll(false)}).catch(()=>{})}});
 })();

@@ -1,0 +1,6 @@
+__pycache__/
+backups/
+data/
+verify-data/
+demo-data/
+evidence/

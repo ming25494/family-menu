@@ -18,7 +18,13 @@ def gh(method, path, payload=None):
     return json.loads(r.stdout) if r.stdout.strip() else {}
 
 def publish(url):
-    try: sha = gh("GET", "contents/backend.json").get("sha")
+    try:
+        cur = gh("GET", "contents/backend.json")
+        sha = cur.get("sha")
+        import base64 as _b64
+        if json.loads(_b64.b64decode(cur["content"]).decode()).get("url") == url:
+            print("后端地址未变化：" + url, flush=True)
+            return
     except RuntimeError: sha = None
     body = {"message": "同步公网后端地址 " + url,
             "content": base64.b64encode((json.dumps({"url": url}) + "\n").encode()).decode()}

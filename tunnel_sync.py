@@ -40,8 +40,8 @@ def ensure_server():
     time.sleep(1)
 
 def main():
-    ensure_server()
     while True:
+        ensure_server()
         proc = subprocess.Popen(["cloudflared", "tunnel", "--url", f"http://127.0.0.1:{PORT}",
                                  "--no-autoupdate"], text=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)

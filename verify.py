@@ -27,6 +27,8 @@ def main():
     assert all(x in html for x in ['currentUser','pendingMenu','calendarPlans','generateShopping','planTime','userDialog','menuSection','category-nav','stickyArrange','pendingCount','bottom-nav','calendarSection','shoppingSection'])
     assert 'calGrid' in html and 'calMonth' in html and 'calPrev' in html and 'calNext' in html and 'calToday' in html and 'cal-day-head' in html
     assert 'userRows' in html and 'addUser' in html and 'codeDialog' in html and 'syncFooter' in html
+    assert 'id="editUsers"' not in html and "$('#editUsers')" not in js and 'user-current' in html
+    assert html.index('id="currentUser"') > html.index('id="userDialog"')
     assert 'menu-sidebar' in html and 'dish-browser' in html and 'photo-empty' in js and 'data-photo-e' in js
     assert 'store-intro' not in html and 'welcome-row' not in html and 'header-date' not in html and 'date-picker' not in html
     assert 'renderMonth' in js and 'cal-stars' in js and 'has-plan' in js

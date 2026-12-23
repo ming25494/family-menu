@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-let dishes=[],plans=[],pending=[],checked=[],users=[],currentUserId='',meal='lunch',date=today(),calYear=0,calMonth=0,shoppingGeneratedDate='',dishFilter='all',baseRev=0;
+let dishes=[],plans=[],pending=[],checked=[],users=[],currentUserId='',meal='dinner',date=today(),calYear=0,calMonth=0,shoppingGeneratedDate='',dishFilter='all',baseRev=0;
 let mealTimes={lunch:{start:'11:00',end:'14:00'},dinner:{start:'17:00',end:'21:00'}};
 const defaultUsers=[{id:'u1',name:'我'},{id:'u2',name:'另一半'}];
 const codeKey='familyMenuAccessCode',cloudKey='familyMenuCloud';
